@@ -1,0 +1,56 @@
+.tf-root {
+    -fx-font-family: "Segoe UI", "Inter", "System", sans-serif;
+    -fx-font-size: 13px;
+}
+
+.tf-toolbar {
+    -fx-padding: 8 12 8 12;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-border-width: 0 0 1 0;
+}
+
+.tf-sidebar {
+    -fx-padding: 12;
+    -fx-pref-width: 240;
+    -fx-border-width: 0 1 0 0;
+}
+
+.tf-backlinks {
+    -fx-padding: 12;
+    -fx-pref-width: 240;
+    -fx-border-width: 0 0 0 1;
+}
+
+.tf-surface {
+    -fx-padding: 12;
+}
+
+.tf-editor {
+    -fx-padding: 16;
+    -fx-font-size: 14px;
+}
+
+.tf-button {
+    -fx-padding: 6 12 6 12;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.tf-text-primary {
+    -fx-font-weight: normal;
+}
+
+.tf-text-secondary {
+    -fx-font-size: 12px;
+}
+
+.tf-accent {
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab-header-area {
+    -fx-padding: 4 8 0 8;
+}

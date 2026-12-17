@@ -1,0 +1,50 @@
+.tf-root {
+    -fx-background-color: #f8fafc;
+    -fx-text-fill: #0f172a;
+}
+
+.tf-surface {
+    -fx-background-color: #ffffff;
+}
+
+.tf-sidebar {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #cbd5e1;
+}
+
+.tf-editor {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #0f172a;
+}
+
+.tf-text-primary {
+    -fx-text-fill: #0f172a;
+}
+
+.tf-text-secondary {
+    -fx-text-fill: #475569;
+}
+
+.tf-border {
+    -fx-border-color: #cbd5e1;
+}
+
+.tf-button {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #0f172a;
+    -fx-border-color: #cbd5e1;
+}
+
+.tf-button:hover {
+    -fx-background-color: #e2e8f0;
+}
+
+.tf-accent {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #1d4ed8;
+}
+
+.tf-accent:hover {
+    -fx-background-color: #1d4ed8;
+}
