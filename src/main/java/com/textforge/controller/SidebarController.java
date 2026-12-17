@@ -1,0 +1,330 @@
+package com.textforge.controller;
+
+import com.textforge.model.Folder;
+import com.textforge.model.Note;
+import com.textforge.service.FolderManager;
+import com.textforge.service.NoteManager;
+import com.textforge.service.SearchService;
+import com.textforge.service.TagService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+public class SidebarController {
+
+    private static final String ALL_NOTES_FOLDER_ID = "__ALL_NOTES__";
+
+    private final NoteManager noteManager;
+    private final FolderManager folderManager;
+    private final TagService tagService;
+    private final SearchService searchService;
+
+    private final VBox root;
+    private final TextField searchField;
+    private final Button newFolderButton;
+    private final Button newNoteButton;
+    private final VBox favoritesListBox;
+    private final TreeView<FolderEntry> folderTreeView;
+    private final FlowPane tagChipsPane;
+    private final ListView<Note> notesListView;
+
+    private Consumer<Note> onNoteSelected;
+    private Runnable onNewNote;
+    private String selectedFolderId = ALL_NOTES_FOLDER_ID;
+    private String selectedTag;
+
+    public SidebarController(
+            NoteManager noteManager,
+            FolderManager folderManager,
+            TagService tagService,
+            SearchService searchService
+    ) {
+        this.noteManager = Objects.requireNonNull(noteManager, "noteManager must not be null");
+        this.folderManager = Objects.requireNonNull(folderManager, "folderManager must not be null");
+        this.tagService = Objects.requireNonNull(tagService, "tagService must not be null");
+        this.searchService = Objects.requireNonNull(searchService, "searchService must not be null");
+
+        this.root = new VBox(10);
+        this.root.setPadding(new Insets(10));
+        this.root.setPrefWidth(270);
+        this.root.getStyleClass().addAll("tf-sidebar", "tf-surface", "tf-border");
+
+        this.searchField = new TextField();
+        this.searchField.setPromptText("Search notes...");
+        this.searchField.getStyleClass().addAll("tf-surface", "tf-text-primary", "tf-border");
+
+        this.newFolderButton = new Button("+ Folder");
+        this.newFolderButton.getStyleClass().add("tf-button");
+        HBox.setHgrow(this.newFolderButton, Priority.ALWAYS);
+        this.newFolderButton.setMaxWidth(Double.MAX_VALUE);
+
+        this.newNoteButton = new Button("+ Note");
+        this.newNoteButton.getStyleClass().addAll("tf-button", "tf-accent");
+        HBox.setHgrow(this.newNoteButton, Priority.ALWAYS);
+        this.newNoteButton.setMaxWidth(Double.MAX_VALUE);
+
+        HBox actionRow = new HBox(8, newFolderButton, newNoteButton);
+        actionRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label favHeading = new Label("Favorites");
+        favHeading.getStyleClass().add("tf-text-secondary");
+
+        this.favoritesListBox = new VBox(4);
+        this.favoritesListBox.getStyleClass().add("tf-sidebar");
+
+        Label foldersHeading = new Label("Folders");
+        foldersHeading.getStyleClass().add("tf-text-secondary");
+
+        this.folderTreeView = new TreeView<>();
+        this.folderTreeView.setPrefHeight(140);
+        this.folderTreeView.setShowRoot(true);
+        this.folderTreeView.getStyleClass().addAll("tf-sidebar", "tf-surface", "tf-border");
+
+        Label tagsHeading = new Label("Tags");
+        tagsHeading.getStyleClass().add("tf-text-secondary");
+
+        this.tagChipsPane = new FlowPane(6, 6);
+        this.tagChipsPane.getStyleClass().add("tf-sidebar");
+
+        ScrollPane tagScrollPane = new ScrollPane(tagChipsPane);
+        tagScrollPane.setFitToWidth(true);
+        tagScrollPane.setPrefHeight(72);
+        tagScrollPane.getStyleClass().addAll("tf-surface", "tf-border");
+
+        Label notesHeading = new Label("Notes");
+        notesHeading.getStyleClass().add("tf-text-secondary");
+
+        this.notesListView = new ListView<>();
+        this.notesListView.getStyleClass().addAll("tf-sidebar", "tf-surface", "tf-border");
+        VBox.setVgrow(this.notesListView, Priority.ALWAYS);
+        this.notesListView.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(Note item, boolean empty) {
+                super.updateItem(item, empty);
+                getStyleClass().removeAll("tf-text-primary", "tf-text-secondary");
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    String prefix = item.isFavorite() ? "* " : "";
+                    String title = (item.getTitle() == null || item.getTitle().isBlank()) ? "Untitled Note" : item.getTitle();
+                    setText(prefix + title);
+                    getStyleClass().add("tf-text-primary");
+                }
+            }
+        });
+
+        this.root.getChildren().addAll(
+                searchField,
+                actionRow,
+                favHeading,
+                favoritesListBox,
+                foldersHeading,
+                folderTreeView,
+                tagsHeading,
+                tagScrollPane,
+                notesHeading,
+                notesListView
+        );
+
+        wireEvents();
+        refresh();
+    }
+
+    public Node getView() {
+        return root;
+    }
+
+    public void setOnNoteSelected(Consumer<Note> listener) {
+        this.onNoteSelected = listener;
+    }
+
+    public void setOnNewNote(Runnable listener) {
+        this.onNewNote = listener;
+    }
+
+    public String getSelectedFolderId() {
+        return ALL_NOTES_FOLDER_ID.equals(selectedFolderId) ? null : selectedFolderId;
+    }
+
+    public void refresh() {
+        List<Note> allNotes = noteManager.getAllNotes();
+        List<Folder> allFolders = folderManager.getAllFolders();
+        List<String> allTags = tagService.getAllTags(allNotes);
+
+        rebuildFavorites(allNotes);
+        rebuildFolderTree(allFolders);
+        rebuildTagChips(allTags);
+        rebuildNotesList(allNotes);
+    }
+
+    private void wireEvents() {
+        searchField.textProperty().addListener((obs, oldVal, newVal) -> rebuildNotesList(noteManager.getAllNotes()));
+
+        newFolderButton.setOnAction(e -> {
+            TextInputDialog dialog = new TextInputDialog("New Folder");
+            dialog.setTitle("Create Folder");
+            dialog.setHeaderText("Create a new folder");
+            dialog.setContentText("Folder name:");
+            dialog.showAndWait().ifPresent(name -> {
+                String trimmed = name.trim();
+                if (!trimmed.isEmpty()) {
+                    String parentId = ALL_NOTES_FOLDER_ID.equals(selectedFolderId) ? null : selectedFolderId;
+                    folderManager.createFolder(trimmed, parentId);
+                    refresh();
+                }
+            });
+        });
+
+        newNoteButton.setOnAction(e -> {
+            if (onNewNote != null) {
+                onNewNote.run();
+            } else {
+                String targetFolder = ALL_NOTES_FOLDER_ID.equals(selectedFolderId) ? null : selectedFolderId;
+                Note created = noteManager.createNote("Untitled Note", targetFolder);
+                refresh();
+                if (onNoteSelected != null) {
+                    onNoteSelected.accept(created);
+                }
+            }
+        });
+
+        folderTreeView.getSelectionModel().selectedItemProperty().addListener((obs, oldItem, newItem) -> {
+            if (newItem != null && newItem.getValue() != null) {
+                selectedFolderId = newItem.getValue().id();
+                rebuildNotesList(noteManager.getAllNotes());
+            }
+        });
+
+        notesListView.getSelectionModel().selectedItemProperty().addListener((obs, oldNote, selected) -> {
+            if (selected != null && onNoteSelected != null) {
+                onNoteSelected.accept(selected);
+            }
+        });
+    }
+
+    private void rebuildFavorites(List<Note> allNotes) {
+        favoritesListBox.getChildren().clear();
+        List<Note> favorites = new ArrayList<>();
+        for (Note note : allNotes) {
+            if (note != null && note.isFavorite()) {
+                favorites.add(note);
+            }
+        }
+        if (favorites.isEmpty()) {
+            Label empty = new Label("No favorites");
+            empty.getStyleClass().add("tf-text-secondary");
+            favoritesListBox.getChildren().add(empty);
+            return;
+        }
+        for (Note fav : favorites) {
+            String title = (fav.getTitle() == null || fav.getTitle().isBlank()) ? "Untitled Note" : fav.getTitle();
+            Button btn = new Button(title);
+            btn.setMaxWidth(Double.MAX_VALUE);
+            btn.setAlignment(Pos.CENTER_LEFT);
+            btn.getStyleClass().addAll("tf-button", "tf-text-primary");
+            btn.setOnAction(e -> {
+                if (onNoteSelected != null) {
+                    onNoteSelected.accept(fav);
+                }
+            });
+            favoritesListBox.getChildren().add(btn);
+        }
+    }
+
+    private void rebuildFolderTree(List<Folder> allFolders) {
+        TreeItem<FolderEntry> rootItem = new TreeItem<>(new FolderEntry(ALL_NOTES_FOLDER_ID, "All Notes"));
+        rootItem.setExpanded(true);
+
+        addFolderChildren(rootItem, null, allFolders);
+        folderTreeView.setRoot(rootItem);
+    }
+
+    private void addFolderChildren(TreeItem<FolderEntry> parentNode, String parentId, List<Folder> allFolders) {
+        for (Folder folder : allFolders) {
+            if (folder != null && Objects.equals(parentId, folder.getParentFolderId())) {
+                String label = (folder.getName() == null || folder.getName().isBlank()) ? "Untitled Folder" : folder.getName();
+                TreeItem<FolderEntry> child = new TreeItem<>(new FolderEntry(folder.getId(), label));
+                child.setExpanded(true);
+                addFolderChildren(child, folder.getId(), allFolders);
+                parentNode.getChildren().add(child);
+            }
+        }
+    }
+
+    private void rebuildTagChips(List<String> allTags) {
+        tagChipsPane.getChildren().clear();
+
+        Button allTagsBtn = new Button("All Tags");
+        allTagsBtn.getStyleClass().add("tf-button");
+        if (selectedTag == null) {
+            allTagsBtn.getStyleClass().add("tf-accent");
+        }
+        allTagsBtn.setOnAction(e -> {
+            selectedTag = null;
+            rebuildTagChips(allTags);
+            rebuildNotesList(noteManager.getAllNotes());
+        });
+        tagChipsPane.getChildren().add(allTagsBtn);
+
+        for (String tag : allTags) {
+            Button chip = new Button("#" + tag);
+            chip.getStyleClass().add("tf-button");
+            if (tag.equalsIgnoreCase(selectedTag)) {
+                chip.getStyleClass().add("tf-accent");
+            }
+            chip.setOnAction(e -> {
+                if (tag.equalsIgnoreCase(selectedTag)) {
+                    selectedTag = null;
+                } else {
+                    selectedTag = tag;
+                }
+                rebuildTagChips(allTags);
+                rebuildNotesList(noteManager.getAllNotes());
+            });
+            tagChipsPane.getChildren().add(chip);
+        }
+    }
+
+    private void rebuildNotesList(List<Note> allNotes) {
+        List<Note> working = new ArrayList<>(allNotes);
+
+        if (!ALL_NOTES_FOLDER_ID.equals(selectedFolderId)) {
+            working.removeIf(n -> n == null || !Objects.equals(selectedFolderId, n.getFolderId()));
+        }
+
+        if (selectedTag != null && !selectedTag.isBlank()) {
+            working = tagService.filterByTag(working, selectedTag);
+        }
+
+        String query = searchField.getText();
+        if (query != null && !query.isBlank()) {
+            working = searchService.search(working, query);
+        }
+
+        notesListView.getItems().setAll(working);
+    }
+
+    private record FolderEntry(String id, String name) {
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+}
