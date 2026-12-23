@@ -39,6 +39,18 @@
     -fx-background-color: #e2e8f0;
 }
 
+.tf-button:selected,
+.list-cell:filled:selected,
+.tree-cell:filled:selected {
+    -fx-background-color: #dbeafe;
+    -fx-text-fill: #1e3a8a;
+}
+
+.list-cell:filled:hover,
+.tree-cell:filled:hover {
+    -fx-background-color: #e2e8f0;
+}
+
 .tf-accent {
     -fx-background-color: #2563eb;
     -fx-text-fill: #ffffff;

@@ -13,13 +13,20 @@ import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.FlowPane;
@@ -30,6 +37,7 @@ import javafx.scene.layout.VBox;
 public class SidebarController {
 
     private static final String ALL_NOTES_FOLDER_ID = "__ALL_NOTES__";
+    private static final String UNFILED_FOLDER_ID = "__UNFILED__";
 
     private final NoteManager noteManager;
     private final FolderManager folderManager;
@@ -96,6 +104,23 @@ public class SidebarController {
         this.folderTreeView.setPrefHeight(140);
         this.folderTreeView.setShowRoot(true);
         this.folderTreeView.getStyleClass().addAll("tf-sidebar", "tf-surface", "tf-border");
+        this.folderTreeView.setCellFactory(tv -> new TreeCell<>() {
+            @Override
+            protected void updateItem(FolderEntry item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setContextMenu(null);
+                } else {
+                    setText(item.toString());
+                    if (!ALL_NOTES_FOLDER_ID.equals(item.id()) && !UNFILED_FOLDER_ID.equals(item.id())) {
+                        setContextMenu(buildFolderContextMenu(item));
+                    } else {
+                        setContextMenu(null);
+                    }
+                }
+            }
+        });
 
         Label tagsHeading = new Label("Tags");
         tagsHeading.getStyleClass().add("tf-text-secondary");
@@ -121,11 +146,13 @@ public class SidebarController {
                 getStyleClass().removeAll("tf-text-primary", "tf-text-secondary");
                 if (empty || item == null) {
                     setText(null);
+                    setContextMenu(null);
                 } else {
                     String prefix = item.isFavorite() ? "* " : "";
                     String title = (item.getTitle() == null || item.getTitle().isBlank()) ? "Untitled Note" : item.getTitle();
                     setText(prefix + title);
                     getStyleClass().add("tf-text-primary");
+                    setContextMenu(buildNoteContextMenu(item));
                 }
             }
         });
@@ -169,7 +196,7 @@ public class SidebarController {
         List<String> allTags = tagService.getAllTags(allNotes);
 
         rebuildFavorites(allNotes);
-        rebuildFolderTree(allFolders);
+        rebuildFolderTree(allFolders, allNotes);
         rebuildTagChips(allTags);
         rebuildNotesList(allNotes);
     }
@@ -177,20 +204,7 @@ public class SidebarController {
     private void wireEvents() {
         searchField.textProperty().addListener((obs, oldVal, newVal) -> rebuildNotesList(noteManager.getAllNotes()));
 
-        newFolderButton.setOnAction(e -> {
-            TextInputDialog dialog = new TextInputDialog("New Folder");
-            dialog.setTitle("Create Folder");
-            dialog.setHeaderText("Create a new folder");
-            dialog.setContentText("Folder name:");
-            dialog.showAndWait().ifPresent(name -> {
-                String trimmed = name.trim();
-                if (!trimmed.isEmpty()) {
-                    String parentId = ALL_NOTES_FOLDER_ID.equals(selectedFolderId) ? null : selectedFolderId;
-                    folderManager.createFolder(trimmed, parentId);
-                    refresh();
-                }
-            });
-        });
+        newFolderButton.setOnAction(e -> triggerNewFolderDialog());
 
         newNoteButton.setOnAction(e -> {
             if (onNewNote != null) {
@@ -248,21 +262,41 @@ public class SidebarController {
         }
     }
 
-    private void rebuildFolderTree(List<Folder> allFolders) {
-        TreeItem<FolderEntry> rootItem = new TreeItem<>(new FolderEntry(ALL_NOTES_FOLDER_ID, "All Notes"));
+    private void rebuildFolderTree(List<Folder> allFolders, List<Note> allNotes) {
+        TreeItem<FolderEntry> rootItem = new TreeItem<>(
+                new FolderEntry(ALL_NOTES_FOLDER_ID, "All Notes (" + allNotes.size() + ")")
+        );
         rootItem.setExpanded(true);
 
-        addFolderChildren(rootItem, null, allFolders);
+        long unfiledCount = allNotes.stream()
+                .filter(n -> n != null && (n.getFolderId() == null || n.getFolderId().isBlank()))
+                .count();
+        rootItem.getChildren().add(new TreeItem<>(
+                new FolderEntry(UNFILED_FOLDER_ID, "Unfiled (" + unfiledCount + ")")
+        ));
+
+        addFolderChildren(rootItem, null, allFolders, allNotes);
         folderTreeView.setRoot(rootItem);
     }
 
-    private void addFolderChildren(TreeItem<FolderEntry> parentNode, String parentId, List<Folder> allFolders) {
+    private void addFolderChildren(
+            TreeItem<FolderEntry> parentNode,
+            String parentId,
+            List<Folder> allFolders,
+            List<Note> allNotes
+    ) {
         for (Folder folder : allFolders) {
             if (folder != null && Objects.equals(parentId, folder.getParentFolderId())) {
-                String label = (folder.getName() == null || folder.getName().isBlank()) ? "Untitled Folder" : folder.getName();
-                TreeItem<FolderEntry> child = new TreeItem<>(new FolderEntry(folder.getId(), label));
+                String baseName = (folder.getName() == null || folder.getName().isBlank())
+                        ? "Untitled Folder" : folder.getName();
+                long count = allNotes.stream()
+                        .filter(n -> n != null && Objects.equals(folder.getId(), n.getFolderId()))
+                        .count();
+                TreeItem<FolderEntry> child = new TreeItem<>(
+                        new FolderEntry(folder.getId(), baseName + " (" + count + ")")
+                );
                 child.setExpanded(true);
-                addFolderChildren(child, folder.getId(), allFolders);
+                addFolderChildren(child, folder.getId(), allFolders, allNotes);
                 parentNode.getChildren().add(child);
             }
         }
@@ -305,7 +339,9 @@ public class SidebarController {
     private void rebuildNotesList(List<Note> allNotes) {
         List<Note> working = new ArrayList<>(allNotes);
 
-        if (!ALL_NOTES_FOLDER_ID.equals(selectedFolderId)) {
+        if (UNFILED_FOLDER_ID.equals(selectedFolderId)) {
+            working.removeIf(n -> n == null || (n.getFolderId() != null && !n.getFolderId().isBlank()));
+        } else if (!ALL_NOTES_FOLDER_ID.equals(selectedFolderId)) {
             working.removeIf(n -> n == null || !Objects.equals(selectedFolderId, n.getFolderId()));
         }
 
@@ -319,6 +355,166 @@ public class SidebarController {
         }
 
         notesListView.getItems().setAll(working);
+    }
+
+    public void triggerNewFolderDialog() {
+        TextInputDialog dialog = new TextInputDialog("New Folder");
+        dialog.setTitle("Create Folder");
+        dialog.setHeaderText("Create a new folder");
+        dialog.setContentText("Folder name:");
+        dialog.showAndWait().ifPresent(name -> {
+            String trimmed = name.trim();
+            if (!trimmed.isEmpty()) {
+                String parentId = (ALL_NOTES_FOLDER_ID.equals(selectedFolderId)
+                        || UNFILED_FOLDER_ID.equals(selectedFolderId)) ? null : selectedFolderId;
+                folderManager.createFolder(trimmed, parentId);
+                refresh();
+            }
+        });
+    }
+
+    private ContextMenu buildNoteContextMenu(Note note) {
+        ContextMenu menu = new ContextMenu();
+
+        MenuItem openItem = new MenuItem("Open");
+        openItem.setOnAction(e -> {
+            if (onNoteSelected != null) {
+                onNoteSelected.accept(note);
+            }
+        });
+
+        MenuItem renameItem = new MenuItem("Rename");
+        renameItem.setOnAction(e -> {
+            String currentTitle = note.getTitle() == null ? "" : note.getTitle();
+            TextInputDialog dialog = new TextInputDialog(currentTitle);
+            dialog.setTitle("Rename Note");
+            dialog.setHeaderText("Rename note");
+            dialog.setContentText("New title:");
+            dialog.showAndWait().ifPresent(newTitle -> {
+                String trimmed = newTitle.trim();
+                if (!trimmed.isEmpty() && !trimmed.equals(currentTitle)) {
+                    noteManager.renameNote(note, trimmed);
+                    refresh();
+                }
+            });
+        });
+
+        Menu moveMenu = new Menu("Move to Folder");
+        MenuItem unfiledItem = new MenuItem("Unfiled");
+        unfiledItem.setOnAction(e -> {
+            note.setFolderId(null);
+            noteManager.saveNote(note);
+            refresh();
+        });
+        moveMenu.getItems().add(unfiledItem);
+
+        for (Folder folder : folderManager.getAllFolders()) {
+            if (folder == null) {
+                continue;
+            }
+            String folderName = (folder.getName() == null || folder.getName().isBlank())
+                    ? "Untitled Folder" : folder.getName();
+            MenuItem folderItem = new MenuItem(folderName);
+            folderItem.setOnAction(e -> {
+                note.setFolderId(folder.getId());
+                noteManager.saveNote(note);
+                refresh();
+            });
+            moveMenu.getItems().add(folderItem);
+        }
+
+        MenuItem favoriteItem = new MenuItem(note.isFavorite() ? "Unfavorite" : "Favorite");
+        favoriteItem.setOnAction(e -> {
+            noteManager.toggleFavorite(note);
+            refresh();
+        });
+
+        MenuItem duplicateItem = new MenuItem("Duplicate");
+        duplicateItem.setOnAction(e -> {
+            String baseTitle = (note.getTitle() == null || note.getTitle().isBlank())
+                    ? "Untitled Note" : note.getTitle();
+            Note copy = noteManager.createNote(baseTitle + " (Copy)", note.getFolderId());
+            copy.setTypedContent(note.getTypedContent());
+            if (note.getTags() != null) {
+                copy.setTags(new ArrayList<>(note.getTags()));
+            }
+            noteManager.saveNote(copy);
+            refresh();
+        });
+
+        MenuItem deleteItem = new MenuItem("Delete");
+        deleteItem.setOnAction(e -> {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Delete Note");
+            confirm.setHeaderText("Delete \"" + (note.getTitle() == null ? "Untitled Note" : note.getTitle()) + "\"?");
+            confirm.setContentText("This will permanently delete the note from disk.");
+            confirm.showAndWait().filter(btn -> btn == ButtonType.OK).ifPresent(btn -> {
+                noteManager.deleteNote(note.getId());
+                refresh();
+            });
+        });
+
+        menu.getItems().addAll(
+                openItem,
+                renameItem,
+                moveMenu,
+                favoriteItem,
+                duplicateItem,
+                new SeparatorMenuItem(),
+                deleteItem
+        );
+        return menu;
+    }
+
+    private ContextMenu buildFolderContextMenu(FolderEntry entry) {
+        ContextMenu menu = new ContextMenu();
+
+        MenuItem newNoteInFolder = new MenuItem("New Note in Folder");
+        newNoteInFolder.setOnAction(e -> {
+            Note created = noteManager.createNote("Untitled Note", entry.id());
+            refresh();
+            if (onNoteSelected != null) {
+                onNoteSelected.accept(created);
+            }
+        });
+
+        MenuItem renameFolder = new MenuItem("Rename Folder");
+        renameFolder.setOnAction(e -> {
+            String currentName = entry.name().replaceFirst("\\s*\\(\\d+\\)$", "");
+            TextInputDialog dialog = new TextInputDialog(currentName);
+            dialog.setTitle("Rename Folder");
+            dialog.setHeaderText("Rename folder");
+            dialog.setContentText("Folder name:");
+            dialog.showAndWait().ifPresent(newName -> {
+                String trimmed = newName.trim();
+                if (!trimmed.isEmpty()) {
+                    folderManager.renameFolder(entry.id(), trimmed);
+                    refresh();
+                }
+            });
+        });
+
+        MenuItem deleteFolder = new MenuItem("Delete Folder");
+        deleteFolder.setOnAction(e -> {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Delete Folder");
+            confirm.setHeaderText("Delete folder \"" + entry.name() + "\"?");
+            confirm.setContentText("Notes inside will be moved to Unfiled.");
+            confirm.showAndWait().filter(btn -> btn == ButtonType.OK).ifPresent(btn -> {
+                for (Note note : folderManager.getNotesInFolder(entry.id())) {
+                    note.setFolderId(null);
+                    noteManager.saveNote(note);
+                }
+                folderManager.deleteFolder(entry.id());
+                if (Objects.equals(selectedFolderId, entry.id())) {
+                    selectedFolderId = ALL_NOTES_FOLDER_ID;
+                }
+                refresh();
+            });
+        });
+
+        menu.getItems().addAll(newNoteInFolder, renameFolder, new SeparatorMenuItem(), deleteFolder);
+        return menu;
     }
 
     private record FolderEntry(String id, String name) {

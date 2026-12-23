@@ -22,6 +22,21 @@ public class FolderManager {
         return folder;
     }
 
+    public Folder renameFolder(String id, String newName) {
+        if (id == null || id.isBlank() || newName == null || newName.isBlank()) {
+            return null;
+        }
+        String trimmed = newName.trim();
+        for (Folder folder : storageManager.loadAllFolders()) {
+            if (Objects.equals(folder.getId(), id)) {
+                folder.setName(trimmed);
+                storageManager.saveFolder(folder);
+                return folder;
+            }
+        }
+        return null;
+    }
+
     public void deleteFolder(String id) {
         if (id == null || id.isBlank()) {
             return;

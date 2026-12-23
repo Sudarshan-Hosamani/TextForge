@@ -54,6 +54,24 @@ public class EditorController {
         return activeNote;
     }
 
+    public void clearActiveNote() {
+        autosaveTimeline.stop();
+        this.activeNote = null;
+        openNote(null);
+    }
+
+    public void syncTitleFromModel() {
+        if (activeNote == null) {
+            return;
+        }
+        syncingUi = true;
+        try {
+            editorView.getTitleField().setText(activeNote.getTitle() != null ? activeNote.getTitle() : "");
+        } finally {
+            syncingUi = false;
+        }
+    }
+
     public void openNote(Note note) {
         if (this.activeNote != null && !syncingUi) {
             saveCurrentNote();

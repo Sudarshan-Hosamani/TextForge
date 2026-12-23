@@ -2,10 +2,15 @@ package com.textforge.controller;
 
 import com.textforge.service.SettingsManager;
 import com.textforge.service.ThemeManager;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
@@ -26,10 +31,17 @@ public class MainShellController {
 
     private Node sidebarNode;
     private Node backlinksNode;
+    private Label saveStatusLabel;
     private boolean focusMode = false;
 
     private Runnable onNewNote;
     private Runnable onSave;
+    private Runnable onNewFolder;
+    private Runnable onRenameNote;
+    private Runnable onDeleteNote;
+
+    private MenuItem renameNoteMenuItem;
+    private MenuItem deleteNoteMenuItem;
 
     public MainShellController(SettingsManager settingsManager, ThemeManager themeManager) {
         this.settingsManager = settingsManager;
@@ -56,10 +68,74 @@ public class MainShellController {
         this.sidebarNode = createSidebarPlaceholder("Sidebar (M2)");
         this.backlinksNode = createBacklinksPlaceholder("Backlinks (M4)");
 
-        this.root.setTop(buildToolbar());
+        VBox topContainer = new VBox(buildMenuBar(), buildToolbar());
+        this.root.setTop(topContainer);
         this.root.setLeft(sidebarNode);
         this.root.setCenter(centerTabs);
         this.root.setRight(backlinksNode);
+    }
+
+    private MenuBar buildMenuBar() {
+        Menu fileMenu = new Menu("File");
+
+        MenuItem newNoteItem = new MenuItem("New Note (Ctrl+N)");
+        newNoteItem.setOnAction(e -> {
+            if (onNewNote != null) {
+                onNewNote.run();
+            }
+        });
+
+        MenuItem newFolderItem = new MenuItem("New Folder");
+        newFolderItem.setOnAction(e -> {
+            if (onNewFolder != null) {
+                onNewFolder.run();
+            }
+        });
+
+        MenuItem saveItem = new MenuItem("Save (Ctrl+S)");
+        saveItem.setOnAction(e -> {
+            if (onSave != null) {
+                onSave.run();
+            }
+        });
+
+        renameNoteMenuItem = new MenuItem("Rename Current Note");
+        renameNoteMenuItem.setDisable(true);
+        renameNoteMenuItem.setOnAction(e -> {
+            if (onRenameNote != null) {
+                onRenameNote.run();
+            }
+        });
+
+        deleteNoteMenuItem = new MenuItem("Delete Current Note");
+        deleteNoteMenuItem.setDisable(true);
+        deleteNoteMenuItem.setOnAction(e -> {
+            if (onDeleteNote != null) {
+                onDeleteNote.run();
+            }
+        });
+
+        MenuItem focusModeItem = new MenuItem("Toggle Focus Mode");
+        focusModeItem.setOnAction(e -> setFocusMode(!focusMode));
+
+        MenuItem exitItem = new MenuItem("Exit");
+        exitItem.setOnAction(e -> Platform.exit());
+
+        fileMenu.getItems().addAll(
+                newNoteItem,
+                newFolderItem,
+                new SeparatorMenuItem(),
+                saveItem,
+                renameNoteMenuItem,
+                deleteNoteMenuItem,
+                new SeparatorMenuItem(),
+                focusModeItem,
+                exitItem
+        );
+
+        MenuBar menuBar = new MenuBar(fileMenu);
+        menuBar.getStyleClass().addAll("tf-surface", "tf-border");
+        return menuBar;
     }
 
     private HBox buildToolbar() {
@@ -100,7 +176,10 @@ public class MainShellController {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        toolbar.getChildren().addAll(newNoteButton, saveButton, spacer, focusButton, themeButton);
+        this.saveStatusLabel = new Label("Saved");
+        this.saveStatusLabel.getStyleClass().add("tf-text-secondary");
+
+        toolbar.getChildren().addAll(newNoteButton, saveButton, saveStatusLabel, spacer, focusButton, themeButton);
         return toolbar;
     }
 
@@ -178,6 +257,33 @@ public class MainShellController {
 
     public void setOnSave(Runnable onSave) {
         this.onSave = onSave;
+    }
+
+    public void setSaveStatus(String status) {
+        if (saveStatusLabel != null && status != null) {
+            saveStatusLabel.setText(status);
+        }
+    }
+
+    public void setOnNewFolder(Runnable onNewFolder) {
+        this.onNewFolder = onNewFolder;
+    }
+
+    public void setOnRenameNote(Runnable onRenameNote) {
+        this.onRenameNote = onRenameNote;
+    }
+
+    public void setOnDeleteNote(Runnable onDeleteNote) {
+        this.onDeleteNote = onDeleteNote;
+    }
+
+    public void setHasActiveNote(boolean hasActiveNote) {
+        if (renameNoteMenuItem != null) {
+            renameNoteMenuItem.setDisable(!hasActiveNote);
+        }
+        if (deleteNoteMenuItem != null) {
+            deleteNoteMenuItem.setDisable(!hasActiveNote);
+        }
     }
 
     public BorderPane getRoot() {

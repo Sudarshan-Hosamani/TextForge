@@ -9,6 +9,7 @@ import com.textforge.persistence.JsonStorageManager;
 import com.textforge.persistence.StorageManager;
 import com.textforge.service.FolderManager;
 import com.textforge.service.InkManager;
+import com.textforge.service.LinkService;
 import com.textforge.service.NoteManager;
 import com.textforge.service.SearchService;
 import com.textforge.service.SettingsManager;
@@ -18,6 +19,12 @@ import com.textforge.ui.graph.GraphView;
 import com.textforge.ui.ink.InkCanvasView;
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 
 import java.util.List;
@@ -50,6 +57,7 @@ public class MainApp extends Application {
         InkCanvasView inkCanvasView = new InkCanvasView(inkManager);
 
         // 4. M4 — Knowledge Graph & Backlinks
+        LinkService linkService = new LinkService(storageManager);
         GraphController graphController = new GraphController(storageManager);
         GraphView graphView = new GraphView(graphController);
 
@@ -67,6 +75,7 @@ public class MainApp extends Application {
                 return;
             }
             activeNoteRef.set(note);
+            shellController.setHasActiveNote(true);
             editorController.openNote(note);
             inkManager.loadOrCreate(note.getInkDocumentId());
             refreshGraphAndBacklinks.run();
@@ -81,16 +90,52 @@ public class MainApp extends Application {
             openNote.accept(created);
         };
 
-        sidebarController.setOnNewNote(createNewNoteAction);
-        shellController.setOnNewNote(createNewNoteAction);
-        shellController.setOnSave(() -> {
+        Runnable saveAction = () -> {
             editorController.saveCurrentNote();
             inkManager.save();
             sidebarController.refresh();
             refreshGraphAndBacklinks.run();
+            shellController.setSaveStatus("Saved");
+        };
+
+        sidebarController.setOnNewNote(createNewNoteAction);
+        shellController.setOnNewNote(createNewNoteAction);
+        shellController.setOnNewFolder(sidebarController::triggerNewFolderDialog);
+        shellController.setOnRenameNote(() -> {
+            Note active = activeNoteRef.get();
+            if (active == null) {
+                return;
+            }
+            String currentTitle = active.getTitle() == null ? "" : active.getTitle();
+            TextInputDialog dialog = new TextInputDialog(currentTitle);
+            dialog.setTitle("Rename Note");
+            dialog.setHeaderText("Rename current note");
+            dialog.setContentText("New title:");
+            dialog.showAndWait().ifPresent(newTitle -> {
+                String trimmed = newTitle.trim();
+                if (!trimmed.isEmpty() && !trimmed.equals(currentTitle)) {
+                    noteManager.renameNote(active, trimmed);
+                    editorController.openNote(active);
+                }
+            });
         });
+        shellController.setOnDeleteNote(() -> {
+            Note active = activeNoteRef.get();
+            if (active == null) {
+                return;
+            }
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Delete Note");
+            confirm.setHeaderText("Delete \"" + (active.getTitle() == null ? "Untitled Note" : active.getTitle()) + "\"?");
+            confirm.setContentText("This will permanently delete the note from disk.");
+            confirm.showAndWait().filter(btn -> btn == ButtonType.OK).ifPresent(btn -> {
+                noteManager.deleteNote(active.getId());
+            });
+        });
+        shellController.setOnSave(saveAction);
 
         editorController.setOnNoteChanged(() -> {
+            shellController.setSaveStatus("Saved");
             sidebarController.refresh();
             refreshGraphAndBacklinks.run();
         });
@@ -108,12 +153,16 @@ public class MainApp extends Application {
             refreshGraphAndBacklinks.run();
         });
         noteManager.setOnNoteRenamed((oldTitle, newTitle) -> {
+            linkService.rewriteLinksOnRename(noteManager.getAllNotes(), oldTitle, newTitle, storageManager);
+            editorController.syncTitleFromModel();
             sidebarController.refresh();
             refreshGraphAndBacklinks.run();
         });
         noteManager.setOnNoteDeleted(deleted -> {
             if (activeNoteRef.get() != null && activeNoteRef.get().getId().equals(deleted.getId())) {
                 activeNoteRef.set(null);
+                shellController.setHasActiveNote(false);
+                editorController.clearActiveNote();
             }
             sidebarController.refresh();
             refreshGraphAndBacklinks.run();
@@ -137,6 +186,14 @@ public class MainApp extends Application {
 
         // 8. Show window
         Scene scene = new Scene(shellController.getRoot(), 1200, 750);
+        scene.getAccelerators().put(
+                new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN),
+                saveAction
+        );
+        scene.getAccelerators().put(
+                new KeyCodeCombination(KeyCode.N, KeyCombination.SHORTCUT_DOWN),
+                createNewNoteAction
+        );
         themeManager.applyTheme(scene, settingsManager.getThemeMode());
 
         primaryStage.setTitle("TextForge");
