@@ -14,6 +14,8 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -144,6 +146,19 @@ public class MainShellController {
     private HBox buildToolbar() {
         HBox toolbar = new HBox();
         toolbar.getStyleClass().addAll("tf-toolbar", "tf-surface", "tf-border");
+
+        var logoStream = getClass().getResourceAsStream("/images/penguin-logo.png");
+        if (logoStream != null) {
+            ImageView logoView = new ImageView(new Image(logoStream));
+            logoView.setFitWidth(28);
+            logoView.setFitHeight(28);
+            logoView.setPreserveRatio(true);
+            toolbar.getChildren().add(logoView);
+        }
+
+        Label brandLabel = new Label("Penguin Script");
+        brandLabel.getStyleClass().add("tf-text-primary");
+        toolbar.getChildren().add(brandLabel);
 
         Button newNoteButton = new Button("New Note");
         newNoteButton.getStyleClass().addAll("tf-button", "tf-accent");

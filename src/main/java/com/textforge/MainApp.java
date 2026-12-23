@@ -22,6 +22,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -201,6 +202,10 @@ public class MainApp extends Application {
         themeManager.applyTheme(scene, settingsManager.getThemeMode());
 
         primaryStage.setTitle("TextForge");
+        var iconStream = getClass().getResourceAsStream("/images/penguin-logo.png");
+        if (iconStream != null) {
+            primaryStage.getIcons().add(new Image(iconStream));
+        }
         primaryStage.setScene(scene);
         primaryStage.show();
     }
