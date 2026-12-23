@@ -1,3 +1,5 @@
+/* Penguin Script — Light Theme ("Snow & Glacier") */
+
 .tf-root {
     -fx-background-color: #f8fafc;
     -fx-text-fill: #0f172a;
@@ -9,12 +11,14 @@
 
 .tf-sidebar {
     -fx-background-color: #f1f5f9;
-    -fx-border-color: #cbd5e1;
+    -fx-border-color: #e2e8f0;
 }
 
-.tf-editor {
+.tf-editor,
+.text-area,
+.text-area .content {
     -fx-background-color: #ffffff;
-    -fx-text-fill: #0f172a;
+    -fx-text-fill: #334155;
 }
 
 .tf-text-primary {
@@ -22,11 +26,11 @@
 }
 
 .tf-text-secondary {
-    -fx-text-fill: #475569;
+    -fx-text-fill: #64748b;
 }
 
 .tf-border {
-    -fx-border-color: #cbd5e1;
+    -fx-border-color: #e2e8f0;
 }
 
 .tf-button {
@@ -36,27 +40,46 @@
 }
 
 .tf-button:hover {
-    -fx-background-color: #e2e8f0;
+    -fx-background-color: #e0f2fe;
+    -fx-border-color: #0284c7;
 }
 
-.tf-button:selected,
-.list-cell:filled:selected,
-.tree-cell:filled:selected {
-    -fx-background-color: #dbeafe;
-    -fx-text-fill: #1e3a8a;
+.tf-button:selected {
+    -fx-background-color: #e0f2fe;
+    -fx-text-fill: #0369a1;
+    -fx-border-color: #0284c7;
+}
+
+.tf-accent {
+    -fx-background-color: #0284c7;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #0369a1;
+}
+
+.tf-accent:hover {
+    -fx-background-color: #0369a1;
 }
 
 .list-cell:filled:hover,
 .tree-cell:filled:hover {
-    -fx-background-color: #e2e8f0;
+    -fx-background-color: #e0f2fe;
 }
 
-.tf-accent {
-    -fx-background-color: #2563eb;
-    -fx-text-fill: #ffffff;
-    -fx-border-color: #1d4ed8;
+.list-cell:filled:selected,
+.tree-cell:filled:selected {
+    -fx-background-color: #e0f2fe;
+    -fx-text-fill: #0369a1;
 }
 
-.tf-accent:hover {
-    -fx-background-color: #1d4ed8;
+.tab-pane .tab:selected {
+    -fx-border-color: #0284c7;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #0284c7;
+    -fx-font-weight: bold;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #cbd5e1;
 }

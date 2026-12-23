@@ -1,10 +1,10 @@
 .tf-root {
-    -fx-font-family: "Segoe UI", "Inter", "System", sans-serif;
+    -fx-font-family: "Inter", "Segoe UI", "System", sans-serif;
     -fx-font-size: 13px;
 }
 
 .tf-toolbar {
-    -fx-padding: 8 12 8 12;
+    -fx-padding: 8 14 8 14;
     -fx-spacing: 8;
     -fx-alignment: center-left;
     -fx-border-width: 0 0 1 0;
@@ -12,13 +12,13 @@
 
 .tf-sidebar {
     -fx-padding: 12;
-    -fx-pref-width: 240;
+    -fx-pref-width: 260;
     -fx-border-width: 0 1 0 0;
 }
 
 .tf-backlinks {
     -fx-padding: 12;
-    -fx-pref-width: 240;
+    -fx-pref-width: 250;
     -fx-border-width: 0 0 0 1;
 }
 
@@ -27,14 +27,14 @@
 }
 
 .tf-editor {
-    -fx-padding: 24;
+    -fx-padding: 22;
     -fx-font-size: 14px;
 }
 
 .tf-button {
     -fx-padding: 6 12 6 12;
-    -fx-background-radius: 4;
-    -fx-border-radius: 4;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
     -fx-border-width: 1;
     -fx-cursor: hand;
 }
@@ -51,6 +51,33 @@
     -fx-font-weight: bold;
 }
 
+.list-cell,
+.tree-cell {
+    -fx-background-radius: 6;
+    -fx-padding: 8 10 8 10;
+}
+
 .tab-pane .tab-header-area {
-    -fx-padding: 4 8 0 8;
+    -fx-padding: 6 12 0 12;
+}
+
+.tab-pane .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 8 16 8 16;
+    -fx-border-width: 0 0 2 0;
+    -fx-border-color: transparent;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical .thumb,
+.scroll-bar:horizontal .thumb {
+    -fx-background-radius: 8;
 }

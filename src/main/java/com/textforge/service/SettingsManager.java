@@ -3,6 +3,9 @@ package com.textforge.service;
 import com.textforge.model.AppSettings;
 import com.textforge.persistence.StorageManager;
 
+/**
+ * Manages loading and persisting {@link AppSettings} (Module M1).
+ */
 public class SettingsManager {
     public static final String DEFAULT_THEME_MODE = "LIGHT";
     public static final String DEFAULT_WORKSPACE_PATH = "./data";

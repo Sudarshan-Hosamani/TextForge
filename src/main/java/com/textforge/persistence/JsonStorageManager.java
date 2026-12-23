@@ -17,6 +17,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+/**
+ * JSON-based {@link StorageManager} implementation using Jackson with {@link JavaTimeModule} (Module M1).
+ * Persists notes, folders, ink documents, and settings under {@code ./data/}.
+ */
 public class JsonStorageManager implements StorageManager {
     private final Path baseDir;
     private final Path notesDir;

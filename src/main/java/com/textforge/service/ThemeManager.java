@@ -5,6 +5,9 @@ import javafx.scene.Scene;
 import java.net.URL;
 import java.util.List;
 
+/**
+ * Manages application-wide Light, Dark, and System CSS themes on a JavaFX {@link Scene} (Module M1).
+ */
 public class ThemeManager {
     public static final String MODE_LIGHT = "LIGHT";
     public static final String MODE_DARK = "DARK";

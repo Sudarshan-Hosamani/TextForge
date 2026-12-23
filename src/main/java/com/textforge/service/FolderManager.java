@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Manages folder creation, renaming, deletion, and folder-note queries (Module M2).
+ */
 public class FolderManager {
     private final StorageManager storageManager;
 

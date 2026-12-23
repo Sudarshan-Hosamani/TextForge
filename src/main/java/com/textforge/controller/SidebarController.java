@@ -34,6 +34,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+/**
+ * Controls the left sidebar: search, favorites, folder tree, tag filter chips, and note list with context menus (Module M2).
+ */
 public class SidebarController {
 
     private static final String ALL_NOTES_FOLDER_ID = "__ALL_NOTES__";

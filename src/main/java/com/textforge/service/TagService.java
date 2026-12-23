@@ -7,6 +7,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Provides tag management and case-insensitive tag filtering for notes (Module M2).
+ */
 public class TagService {
 
 public boolean addTag(Note note, String rawTag) {

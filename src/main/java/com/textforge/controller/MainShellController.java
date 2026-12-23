@@ -20,6 +20,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+/**
+ * Main application shell controller managing the menu bar, toolbar, focus mode, and pluggable M2-M4 view slots (Module M1).
+ */
 public class MainShellController {
     private final BorderPane root;
     private final SettingsManager settingsManager;

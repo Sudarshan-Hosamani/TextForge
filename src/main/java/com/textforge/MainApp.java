@@ -31,6 +31,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
+/**
+ * JavaFX application entry point for TextForge (Module M1).
+ * Initializes persistence, services, controllers, and wires M1-M4 views into the main shell.
+ */
 public class MainApp extends Application {
 
     @Override

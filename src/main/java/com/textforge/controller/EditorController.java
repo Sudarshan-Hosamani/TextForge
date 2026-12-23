@@ -13,6 +13,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.util.Duration;
 
+/**
+ * Controls the typed note editor, tag chips, live word/reading-time metrics, and 3-second autosave (Module M2).
+ */
 public class EditorController {
 
     private static final double WORDS_PER_MINUTE = 200.0;
