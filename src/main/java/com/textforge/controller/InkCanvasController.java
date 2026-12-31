@@ -109,6 +109,7 @@ public class InkCanvasController {
 
         if (erasing) {
             erasing = false;
+            inkManager.save();
             return;
         }
 
@@ -137,6 +138,7 @@ public class InkCanvasController {
         activeStrokePoints.clear();
 
         inkManager.addStroke(completedStroke);
+        inkManager.save();
         redraw();
         notifyDocumentChanged();
     }

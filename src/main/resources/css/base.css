@@ -1,44 +1,143 @@
+/* TextForge — Base Layout & Typography (Obsidian-inspired Design System) */
+
 .tf-root {
-    -fx-font-family: "Inter", "Segoe UI", "System", sans-serif;
+    -fx-font-family: "Segoe UI Variable", "Inter", "Segoe UI", system-ui, sans-serif;
     -fx-font-size: 13px;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.tf-root * {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+/* Chrome: Menu bar, Breadcrumb, Status bar */
+.tf-chrome {
+    -fx-border-width: 0;
+}
+
+.tf-menu-bar {
+    -fx-padding: 0 6 0 6;
+    -fx-border-width: 0 0 1 0;
 }
 
 .tf-toolbar {
-    -fx-padding: 8 14 8 14;
+    -fx-padding: 6 12 6 12;
     -fx-spacing: 8;
     -fx-alignment: center-left;
     -fx-border-width: 0 0 1 0;
 }
 
-.tf-sidebar {
-    -fx-padding: 12;
-    -fx-pref-width: 260;
+/* Far-left Activity Ribbon (44px) */
+.tf-ribbon {
+    -fx-min-width: 44;
+    -fx-pref-width: 44;
+    -fx-max-width: 44;
+    -fx-padding: 8 0 8 0;
+    -fx-spacing: 4;
+    -fx-alignment: top-center;
     -fx-border-width: 0 1 0 0;
 }
 
+.tf-ribbon-btn {
+    -fx-min-width: 44;
+    -fx-pref-width: 44;
+    -fx-min-height: 36;
+    -fx-pref-height: 36;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 2;
+    -fx-cursor: hand;
+    -fx-alignment: center;
+}
+
+.tf-ribbon-btn:selected,
+.tf-ribbon-btn.tf-ribbon-active {
+    -fx-border-width: 0 0 0 2;
+}
+
+.tf-ribbon-icon {
+    -fx-scale-x: 0.78;
+    -fx-scale-y: 0.78;
+}
+
+/* SplitPane & Drawers */
+.tf-split-pane {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
+}
+
+.tf-split-pane > .split-pane-divider {
+    -fx-padding: 0 1 0 0;
+    -fx-background-insets: 0;
+}
+
+.tf-sidebar {
+    -fx-padding: 10;
+    -fx-pref-width: 250;
+    -fx-min-width: 180;
+    -fx-border-width: 0 1 0 0;
+}
+
+.tf-inspector {
+    -fx-padding: 10;
+    -fx-pref-width: 250;
+    -fx-min-width: 180;
+    -fx-border-width: 0 0 0 1;
+}
+
 .tf-backlinks {
-    -fx-padding: 12;
+    -fx-padding: 10;
     -fx-pref-width: 250;
     -fx-border-width: 0 0 0 1;
 }
 
+/* Surfaces & Editor */
 .tf-surface {
     -fx-padding: 12;
 }
 
-.tf-editor {
-    -fx-padding: 22;
-    -fx-font-size: 14px;
+.tf-workspace-pane {
+    -fx-padding: 0;
 }
 
-.tf-button {
-    -fx-padding: 6 12 6 12;
-    -fx-background-radius: 7;
-    -fx-border-radius: 7;
+.tf-breadcrumb-bar {
+    -fx-padding: 6 14 6 14;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+    -fx-border-width: 0 0 1 0;
+    -fx-min-height: 36;
+}
+
+.tf-unsaved-dot {
+    -fx-font-size: 14px;
+    -fx-padding: 0 2 0 2;
+}
+
+.tf-mode-group {
+    -fx-spacing: 2;
+    -fx-alignment: center-right;
+}
+
+.tf-mode-btn {
+    -fx-padding: 4 10 4 10;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
     -fx-border-width: 1;
+    -fx-font-size: 12px;
     -fx-cursor: hand;
 }
 
+.tf-editor {
+    -fx-padding: 20 24 20 24;
+    -fx-font-size: 14px;
+}
+
+/* Typography */
 .tf-text-primary {
     -fx-font-weight: normal;
 }
@@ -47,37 +146,160 @@
     -fx-font-size: 12px;
 }
 
+.tf-mono {
+    -fx-font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+    -fx-font-size: 11px;
+}
+
+.tf-brand-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
 .tf-accent {
     -fx-font-weight: bold;
 }
 
+/* Buttons, Inputs & Pill Tags */
+.tf-button {
+    -fx-padding: 6 12 6 12;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.tf-tag-chip {
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-font-family: "Cascadia Code", "JetBrains Mono", "Consolas", monospace;
+    -fx-font-size: 11px;
+}
+
+.text-field {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 6 10 6 10;
+}
+
+/* Lists & Trees */
 .list-cell,
 .tree-cell {
     -fx-background-radius: 6;
-    -fx-padding: 8 10 8 10;
-}
-
-.tab-pane .tab-header-area {
-    -fx-padding: 6 12 0 12;
-}
-
-.tab-pane .tab-header-background {
-    -fx-background-color: transparent;
-}
-
-.tab-pane .tab {
-    -fx-background-color: transparent;
-    -fx-padding: 8 16 8 16;
-    -fx-border-width: 0 0 2 0;
+    -fx-padding: 7 10 7 10;
+    -fx-border-width: 0 0 0 2;
     -fx-border-color: transparent;
 }
 
+/* Tabs */
+.tf-tab-pane .tab-header-area {
+    -fx-padding: 4 12 0 12;
+}
+
+.tf-tab-pane .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.tf-tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 6 14 6 14;
+    -fx-border-width: 0 0 2 0;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+
+.tf-tab-pane .tab .tab-label {
+    -fx-font-size: 12px;
+}
+
+/* Bottom Status Bar (24px) */
+.tf-status-bar {
+    -fx-min-height: 24;
+    -fx-pref-height: 24;
+    -fx-max-height: 24;
+    -fx-padding: 0 12 0 12;
+    -fx-spacing: 14;
+    -fx-alignment: center-left;
+    -fx-border-width: 1 0 0 0;
+    -fx-font-size: 11px;
+}
+
+/* Toast Notification Pill */
+.tf-toast {
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 14, 0.15, 0, 4);
+}
+
+/* Quick Switcher / Command Palette Overlay */
+.tf-overlay-backdrop {
+    -fx-background-color: rgba(0, 0, 0, 0.52);
+}
+
+.tf-palette-card {
+    -fx-max-width: 560;
+    -fx-pref-width: 560;
+    -fx-max-height: 400;
+    -fx-padding: 12;
+    -fx-spacing: 8;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 28, 0.2, 0, 10);
+}
+
+.tf-palette-input {
+    -fx-font-size: 14px;
+    -fx-padding: 10 12 10 12;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+}
+
+.tf-palette-list {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+
+.tf-palette-list .list-cell {
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 6;
+}
+
+/* Sleek Scrollbars */
 .scroll-bar:vertical,
 .scroll-bar:horizontal {
     -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 8;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 8;
+}
+
+.scroll-bar .track {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-shape: "";
+    -fx-opacity: 0;
 }
 
 .scroll-bar:vertical .thumb,
 .scroll-bar:horizontal .thumb {
-    -fx-background-radius: 8;
+    -fx-background-radius: 6;
 }

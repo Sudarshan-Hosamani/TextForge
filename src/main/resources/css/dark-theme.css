@@ -1,24 +1,67 @@
-/* Penguin Script — Dark Theme ("Antarctic Night") */
+/* TextForge — Obsidian Dark Theme */
 
 .tf-root {
-    -fx-background-color: #090d16;
-    -fx-text-fill: #f8fafc;
+    -fx-background-color: #161618;
+    -fx-text-fill: #E6E6EB;
 }
 
-.tf-surface {
-    -fx-background-color: #0e1726;
+.tf-chrome,
+.tf-menu-bar,
+.tf-ribbon,
+.tf-status-bar {
+    -fx-background-color: #161618;
+    -fx-border-color: #2F2F36;
 }
 
-.tf-sidebar {
-    -fx-background-color: #0e1726;
-    -fx-border-color: #1e293b;
+.tf-ribbon-icon {
+    -fx-fill: #8E8E9A;
+}
+
+.tf-ribbon-btn:hover {
+    -fx-background-color: #2A2A31;
+}
+
+.tf-ribbon-btn:hover .tf-ribbon-icon {
+    -fx-fill: #E6E6EB;
+}
+
+.tf-ribbon-btn:selected,
+.tf-ribbon-btn.tf-ribbon-active {
+    -fx-background-color: #232327;
+    -fx-border-color: #7C5CFF;
+}
+
+.tf-ribbon-btn:selected .tf-ribbon-icon,
+.tf-ribbon-btn.tf-ribbon-active .tf-ribbon-icon {
+    -fx-fill: #7C5CFF;
+}
+
+.tf-split-pane {
+    -fx-background-color: #161618;
+}
+
+.tf-split-pane > .split-pane-divider {
+    -fx-background-color: #2F2F36;
+}
+
+.tf-sidebar,
+.tf-inspector,
+.tf-backlinks,
+.tf-surface,
+.tf-breadcrumb-bar {
+    -fx-background-color: #1E1E22;
+    -fx-border-color: #2F2F36;
+}
+
+.tf-workspace-pane {
+    -fx-background-color: #232327;
 }
 
 .tf-editor,
 .text-area,
 .text-area .content {
-    -fx-background-color: #131e31;
-    -fx-text-fill: #f8fafc;
+    -fx-background-color: #232327;
+    -fx-text-fill: #E6E6EB;
 }
 
 .tf-text-primary,
@@ -36,62 +79,90 @@
 .menu-item,
 .context-menu,
 .dialog-pane {
-    -fx-text-fill: #f8fafc;
+    -fx-text-fill: #E6E6EB;
 }
 
 .tf-text-secondary {
-    -fx-text-fill: #94a3b8;
+    -fx-text-fill: #8E8E9A;
+}
+
+.tf-unsaved-dot {
+    -fx-text-fill: #7C5CFF;
 }
 
 .tf-border {
-    -fx-border-color: #1e293b;
+    -fx-border-color: #2F2F36;
 }
 
-.text-field {
-    -fx-background-color: #131e31;
-    -fx-border-color: #1e293b;
-    -fx-background-radius: 6;
-    -fx-border-radius: 6;
+.text-field,
+.tf-palette-input {
+    -fx-background-color: #161618;
+    -fx-border-color: #2F2F36;
+    -fx-text-fill: #E6E6EB;
+    -fx-prompt-text-fill: #8E8E9A;
+}
+
+.text-field:focused,
+.tf-palette-input:focused {
+    -fx-border-color: #7C5CFF;
 }
 
 .context-menu,
 .menu-bar,
-.dialog-pane {
-    -fx-background-color: #0e1726;
-    -fx-border-color: #1e293b;
+.dialog-pane,
+.tf-palette-card,
+.tf-toast {
+    -fx-background-color: #1E1E22;
+    -fx-border-color: #2F2F36;
+    -fx-text-fill: #E6E6EB;
 }
 
 .menu-item:focused,
 .menu-item:hover {
-    -fx-background-color: #1e3a5f;
+    -fx-background-color: #2A2A31;
 }
 
-.tf-button {
-    -fx-background-color: #131e31;
-    -fx-text-fill: #f8fafc;
-    -fx-border-color: #1e293b;
+.tf-button,
+.tf-mode-btn {
+    -fx-background-color: #232327;
+    -fx-text-fill: #E6E6EB;
+    -fx-border-color: #2F2F36;
 }
 
-.tf-button:hover {
-    -fx-background-color: #1e3a5f;
-    -fx-border-color: #38bdf8;
+.tf-button:hover,
+.tf-mode-btn:hover {
+    -fx-background-color: #2A2A31;
+    -fx-border-color: #7C5CFF;
 }
 
-.tf-button:selected {
-    -fx-background-color: #1e3a5f;
-    -fx-text-fill: #7dd3fc;
-    -fx-border-color: #38bdf8;
+.tf-button:selected,
+.tf-mode-btn:selected {
+    -fx-background-color: #2A2A31;
+    -fx-text-fill: #E6E6EB;
+    -fx-border-color: #7C5CFF;
 }
 
 .tf-accent {
-    -fx-background-color: #38bdf8;
-    -fx-text-fill: #090d16;
-    -fx-border-color: #7dd3fc;
+    -fx-background-color: #7C5CFF;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #7C5CFF;
 }
 
 .tf-accent:hover {
-    -fx-background-color: #7dd3fc;
-    -fx-text-fill: #090d16;
+    -fx-background-color: #8F73FF;
+    -fx-border-color: #8F73FF;
+    -fx-text-fill: #FFFFFF;
+}
+
+.tf-tag-chip {
+    -fx-background-color: #2A2A31;
+    -fx-border-color: #2F2F36;
+    -fx-text-fill: #7C5CFF;
+}
+
+.list-view,
+.tree-view {
+    -fx-background-color: transparent;
 }
 
 .list-cell,
@@ -100,27 +171,36 @@
 }
 
 .list-cell:filled:hover,
-.tree-cell:filled:hover {
-    -fx-background-color: #1b2a4a;
+.tree-cell:filled:hover,
+.tf-palette-list .list-cell:filled:hover {
+    -fx-background-color: #2A2A31;
 }
 
 .list-cell:filled:selected,
-.tree-cell:filled:selected {
-    -fx-background-color: #1e3a5f;
-    -fx-border-color: #38bdf8;
-    -fx-border-width: 0 0 0 2;
-    -fx-text-fill: #f8fafc;
+.tree-cell:filled:selected,
+.tf-palette-list .list-cell:filled:selected {
+    -fx-background-color: #2A2A31;
+    -fx-border-color: #7C5CFF;
+    -fx-text-fill: #E6E6EB;
 }
 
-.tab-pane .tab:selected {
-    -fx-border-color: #38bdf8;
+.tf-tab-pane .tab:hover .tab-label {
+    -fx-text-fill: #E6E6EB;
 }
 
-.tab-pane .tab:selected .tab-label {
-    -fx-text-fill: #38bdf8;
+.tf-tab-pane .tab:selected {
+    -fx-border-color: #7C5CFF;
+}
+
+.tf-tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #E6E6EB;
     -fx-font-weight: bold;
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: #334155;
+    -fx-background-color: #2F2F36;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #464652;
 }

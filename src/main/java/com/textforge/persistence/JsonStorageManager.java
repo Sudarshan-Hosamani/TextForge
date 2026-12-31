@@ -9,17 +9,26 @@ import com.textforge.model.InkDocument;
 import com.textforge.model.Note;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
  * JSON-based {@link StorageManager} implementation using Jackson with {@link JavaTimeModule} (Module M1).
- * Persists notes, folders, ink documents, and settings under {@code ./data/}.
+ * Uses in-memory {@link ConcurrentHashMap} caches for instant reads, a single-thread background
+ * {@link ExecutorService} for non-blocking writes, and atomic temp-file swaps for crash safety.
  */
 public class JsonStorageManager implements StorageManager {
     private final Path baseDir;
@@ -28,6 +37,13 @@ public class JsonStorageManager implements StorageManager {
     private final Path inkDir;
     private final Path settingsFile;
     private final ObjectMapper objectMapper;
+
+    private final Map<String, Note> noteCache = new ConcurrentHashMap<>();
+    private final Map<String, Folder> folderCache = new ConcurrentHashMap<>();
+    private final Map<String, InkDocument> inkCache = new ConcurrentHashMap<>();
+    private final AtomicReference<AppSettings> settingsCache = new AtomicReference<>(null);
+
+    private final ExecutorService writeExecutor;
 
     public JsonStorageManager() {
         this("./data");
@@ -45,7 +61,14 @@ public class JsonStorageManager implements StorageManager {
         this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
 
+        this.writeExecutor = Executors.newSingleThreadExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "textforge-storage-writer");
+            thread.setDaemon(false);
+            return thread;
+        });
+
         ensureDirectories();
+        warmCaches();
     }
 
     private void ensureDirectories() {
@@ -58,12 +81,46 @@ public class JsonStorageManager implements StorageManager {
         }
     }
 
-    private <T> void writeJson(Path file, T value) {
+    private void warmCaches() {
+        for (Note note : readAllJson(notesDir, Note.class)) {
+            if (note != null && note.getId() != null && !note.getId().isBlank()) {
+                noteCache.put(note.getId(), note);
+            }
+        }
+        for (Folder folder : readAllJson(foldersDir, Folder.class)) {
+            if (folder != null && folder.getId() != null && !folder.getId().isBlank()) {
+                folderCache.put(folder.getId(), folder);
+            }
+        }
+        for (InkDocument doc : readAllJson(inkDir, InkDocument.class)) {
+            if (doc != null && doc.getId() != null && !doc.getId().isBlank()) {
+                inkCache.put(doc.getId(), doc);
+            }
+        }
+        readJson(settingsFile, AppSettings.class).ifPresent(settingsCache::set);
+    }
+
+    private void submitWrite(Runnable task) {
+        if (writeExecutor.isShutdown()) {
+            task.run();
+            return;
+        }
+        writeExecutor.submit(task);
+    }
+
+    private <T> void writeJsonAtomic(Path file, T value) {
         try {
             Files.createDirectories(file.getParent());
-            objectMapper.writeValue(file.toFile(), value);
+            Path tmpFile = file.resolveSibling(file.getFileName().toString() + ".tmp");
+            byte[] payload = objectMapper.writeValueAsBytes(value);
+            Files.write(tmpFile, payload);
+            try {
+                Files.move(tmpFile, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmpFile, file, StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException e) {
-            System.err.println("Failed to write JSON to " + file + ": " + e.getMessage());
+            System.err.println("Failed to write JSON atomically to " + file + ": " + e.getMessage());
         }
     }
 
@@ -85,8 +142,8 @@ public class JsonStorageManager implements StorageManager {
             return items;
         }
         try (Stream<Path> paths = Files.list(dir)) {
-            paths.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json"))
-                    .forEach(p -> readJson(p, type).ifPresent(items::add));
+            paths.filter(path -> Files.isRegularFile(path) && path.toString().endsWith(".json"))
+                    .forEach(path -> readJson(path, type).ifPresent(items::add));
         } catch (IOException e) {
             System.err.println("Failed to list JSON files in " + dir + ": " + e.getMessage());
         }
@@ -96,8 +153,25 @@ public class JsonStorageManager implements StorageManager {
     private void deleteJson(Path file) {
         try {
             Files.deleteIfExists(file);
+            Path tmpFile = file.resolveSibling(file.getFileName().toString() + ".tmp");
+            Files.deleteIfExists(tmpFile);
         } catch (IOException e) {
             System.err.println("Failed to delete " + file + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Gracefully drains pending async writes and terminates the background writer executor.
+     */
+    public void shutdown() {
+        writeExecutor.shutdown();
+        try {
+            if (!writeExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
+                writeExecutor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            writeExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -106,7 +180,10 @@ public class JsonStorageManager implements StorageManager {
         if (note == null || note.getId() == null || note.getId().isBlank()) {
             return;
         }
-        writeJson(notesDir.resolve(note.getId() + ".json"), note);
+        noteCache.put(note.getId(), note);
+        // Serialize snapshot on the writer thread; capture path & note reference cleanly.
+        Path target = notesDir.resolve(note.getId() + ".json");
+        submitWrite(() -> writeJsonAtomic(target, note));
     }
 
     @Override
@@ -114,12 +191,18 @@ public class JsonStorageManager implements StorageManager {
         if (id == null || id.isBlank()) {
             return Optional.empty();
         }
-        return readJson(notesDir.resolve(id + ".json"), Note.class);
+        Note cached = noteCache.get(id);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
+        Optional<Note> loaded = readJson(notesDir.resolve(id + ".json"), Note.class);
+        loaded.ifPresent(note -> noteCache.put(id, note));
+        return loaded;
     }
 
     @Override
     public List<Note> loadAllNotes() {
-        return readAllJson(notesDir, Note.class);
+        return new ArrayList<>(noteCache.values());
     }
 
     @Override
@@ -127,7 +210,9 @@ public class JsonStorageManager implements StorageManager {
         if (id == null || id.isBlank()) {
             return;
         }
-        deleteJson(notesDir.resolve(id + ".json"));
+        noteCache.remove(id);
+        Path target = notesDir.resolve(id + ".json");
+        submitWrite(() -> deleteJson(target));
     }
 
     @Override
@@ -135,12 +220,14 @@ public class JsonStorageManager implements StorageManager {
         if (folder == null || folder.getId() == null || folder.getId().isBlank()) {
             return;
         }
-        writeJson(foldersDir.resolve(folder.getId() + ".json"), folder);
+        folderCache.put(folder.getId(), folder);
+        Path target = foldersDir.resolve(folder.getId() + ".json");
+        submitWrite(() -> writeJsonAtomic(target, folder));
     }
 
     @Override
     public List<Folder> loadAllFolders() {
-        return readAllJson(foldersDir, Folder.class);
+        return new ArrayList<>(folderCache.values());
     }
 
     @Override
@@ -148,7 +235,9 @@ public class JsonStorageManager implements StorageManager {
         if (id == null || id.isBlank()) {
             return;
         }
-        deleteJson(foldersDir.resolve(id + ".json"));
+        folderCache.remove(id);
+        Path target = foldersDir.resolve(id + ".json");
+        submitWrite(() -> deleteJson(target));
     }
 
     @Override
@@ -156,7 +245,9 @@ public class JsonStorageManager implements StorageManager {
         if (document == null || document.getId() == null || document.getId().isBlank()) {
             return;
         }
-        writeJson(inkDir.resolve(document.getId() + ".json"), document);
+        inkCache.put(document.getId(), document);
+        Path target = inkDir.resolve(document.getId() + ".json");
+        submitWrite(() -> writeJsonAtomic(target, document));
     }
 
     @Override
@@ -164,7 +255,13 @@ public class JsonStorageManager implements StorageManager {
         if (id == null || id.isBlank()) {
             return Optional.empty();
         }
-        return readJson(inkDir.resolve(id + ".json"), InkDocument.class);
+        InkDocument cached = inkCache.get(id);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
+        Optional<InkDocument> loaded = readJson(inkDir.resolve(id + ".json"), InkDocument.class);
+        loaded.ifPresent(doc -> inkCache.put(id, doc));
+        return loaded;
     }
 
     @Override
@@ -172,11 +269,20 @@ public class JsonStorageManager implements StorageManager {
         if (settings == null) {
             return;
         }
-        writeJson(settingsFile, settings);
+        settingsCache.set(settings);
+        submitWrite(() -> writeJsonAtomic(settingsFile, settings));
     }
 
     @Override
     public AppSettings loadSettings() {
-        return readJson(settingsFile, AppSettings.class).orElse(null);
+        AppSettings cached = settingsCache.get();
+        if (cached != null) {
+            return cached;
+        }
+        AppSettings loaded = readJson(settingsFile, AppSettings.class).orElse(null);
+        if (loaded != null) {
+            settingsCache.set(loaded);
+        }
+        return loaded;
     }
 }
